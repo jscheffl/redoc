@@ -15,7 +15,6 @@ import json
 
 import jinja2
 import jsonschema
-import pkg_resources
 import yaml
 
 from six.moves import urllib
@@ -155,5 +154,18 @@ def setup(app):
     app.connect('html-collect-pages', render)
     app.connect('build-finished', assets)
 
-    version = pkg_resources.get_distribution('sphinxcontrib-redoc').version
+    try:
+        from importlib.metadata import version as __version
+
+        version = __version('sphinxcontrib-redoc')
+    except ImportError:
+        try:
+            from importlib_metadata import version as _version
+
+            version = _version('sphinxcontrib-redoc')
+        except ImportError:
+            import pkg_resources
+
+            version = pkg_resources.get_distribution('sphinxcontrib-redoc').version
+
     return {'version': version, 'parallel_read_safe': True}

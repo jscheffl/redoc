@@ -1,10 +1,23 @@
 import os
-import pkg_resources
+
+release: str | None = None
+try:
+    from importlib.metadata import version as __version
+
+    release = __version('sphinxcontrib-redoc')
+except ImportError:
+    try:
+        from importlib_metadata import version as _version
+
+        release = _version('sphinxcontrib-redoc')
+    except ImportError:
+        import pkg_resources
+
+        release = pkg_resources.get_distribution('sphinxcontrib-redoc').version
 
 
 project = 'sphinxcontrib-redoc'
 copyright = '2017, Ihor Kalnytskyi'
-release = pkg_resources.get_distribution('sphinxcontrib-redoc').version
 version = '.'.join(release.split('.')[:2])
 
 extensions = ['sphinx.ext.extlinks', 'sphinxcontrib.redoc']

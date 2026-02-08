@@ -6,7 +6,6 @@ import io
 import yaml
 import py
 import pytest
-import pkg_resources
 import jinja2
 import bs4
 
@@ -14,6 +13,31 @@ from sphinx.application import Sphinx
 
 
 here = os.path.abspath(os.path.dirname(__file__))
+
+
+@pytest.fixture()
+def module_path() -> str:
+    try:
+        from importlib.util import find_spec
+
+        spec = find_spec('sphinxcontrib.redoc')
+        if spec is None or spec.origin is None:
+            raise ImportError('Cannot find sphinxcontrib.redoc module')
+
+        return os.path.dirname(spec.origin)
+    except ImportError:
+        try:
+            from importlib.util import find_spec
+
+            spec = find_spec('sphinxcontrib.redoc')
+            if spec is None or spec.origin is None:
+                raise ImportError('Cannot find sphinxcontrib.redoc module')
+
+            return os.path.dirname(spec.origin)
+        except ImportError:
+            import pkg_resources
+
+            return pkg_resources.get_provider('sphinxcontrib.redoc').module_path
 
 
 @pytest.fixture(scope='function')
@@ -57,11 +81,9 @@ def run_sphinx(tmpdir):
     yield run
 
 
-def test_redocjs_lib_is_copied(run_sphinx, tmpdir):
+def test_redocjs_lib_is_copied(run_sphinx, tmpdir, module_path):
     outdir = tmpdir.join('out')
-    extdir = py.path.local(
-        pkg_resources.get_provider('sphinxcontrib.redoc').module_path)
-
+    extdir = py.path.local(module_path)
     run_sphinx()
 
     assert outdir.join('_static', 'redoc.js').check()
@@ -69,10 +91,9 @@ def test_redocjs_lib_is_copied(run_sphinx, tmpdir):
         == extdir.join('redoc.js').computehash()
 
 
-def test_redocjs_lib_is_downloaded(run_sphinx, tmpdir):
+def test_redocjs_lib_is_downloaded(run_sphinx, tmpdir, module_path):
     outdir = tmpdir.join('out')
-    extdir = py.path.local(
-        pkg_resources.get_provider('sphinxcontrib.redoc').module_path)
+    extdir = py.path.local(module_path)
 
     run_sphinx(redoc_uri=(
         'https://cdn.jsdelivr.net/npm/redoc@2.0.0-alpha.32/bundles'
